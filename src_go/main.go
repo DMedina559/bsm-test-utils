@@ -17,25 +17,26 @@ import (
 )
 
 type ServerConfig struct {
-	MockCrash         bool
-	StartupFailure    bool
-	NeverReady        bool
-	StartupDelayMs    int
-	StopDelayMs       int
-	IgnoreStop        bool
-	ExitCode          int
-	CrashExitCode     int
-	CrashAfterMs      int
-	SaveReadyPolls    int
-	SaveHoldFail      bool
-	SaveQueryFail     bool
-	SaveResumeFail    bool
-	SaveMutateFile    string
-	LevelName         string
-	CommandLogFile    string
-	SaveFilesCsv      string
-	SaveFilesFromDisk bool
-	ScenarioPath      string
+	MockCrash          bool
+	StartupFailure     bool
+	NeverReady         bool
+	StartupDelayMs     int
+	StopDelayMs        int
+	IgnoreStop         bool
+	ExitCode           int
+	CrashExitCode      int
+	CrashAfterMs       int
+	SaveReadyPolls     int
+	SaveHoldFail       bool
+	SaveQueryFail      bool
+	SaveResumeFail     bool
+	SaveMutateFile     string
+	LevelName          string
+	CommandLogFile     string
+	SaveFilesCsv       string
+	SaveFilesFromDisk  bool
+	SaveQueryNulPrefix bool
+	ScenarioPath       string
 }
 
 type ServerState struct {
@@ -263,6 +264,7 @@ func main() {
 	flag.StringVar(&cfg.CommandLogFile, "command-log-file", "", "File path to append received stdin commands")
 	flag.StringVar(&cfg.SaveFilesCsv, "save-files", "", "Custom file list returned by save query")
 	flag.BoolVar(&cfg.SaveFilesFromDisk, "save-files-from-disk", os.Getenv("BSM_DUMMY_SAVE_FILES_FROM_DISK") == "1", "List actual regular world files and their sizes on save query")
+	flag.BoolVar(&cfg.SaveQueryNulPrefix, "save-query-nul-prefix", os.Getenv("BSM_DUMMY_SAVE_QUERY_NUL_PREFIX") == "1", "Prefix the save query ready header line with a NUL byte (BDS 4.1.1+ format)")
 	flag.StringVar(&cfg.ScenarioPath, "scenario", os.Getenv("BSM_DUMMY_SCENARIO"), "JSON file of scripted actions")
 	flag.Parse()
 
@@ -433,6 +435,9 @@ func (s *ServerState) processCommand(text string) (bool, int) {
 		if err != nil {
 			logPrint("ERROR", fmt.Sprintf("Save query failed: %v", err))
 			return false, 0
+		}
+		if s.config.SaveQueryNulPrefix {
+			fmt.Print("\x00")
 		}
 		logPrint("INFO", "Data saved. Files are now ready to be copied.")
 		fmt.Println(files)

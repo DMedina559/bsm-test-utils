@@ -157,3 +157,23 @@ func TestLiveBackupMutation(t *testing.T) {
 		t.Fatalf("unexpected mutated file content: %s", string(content))
 	}
 }
+
+func TestSaveQueryNulPrefix(t *testing.T) {
+	cfg := ServerConfig{
+		SaveReadyPolls:     1,
+		SaveQueryNulPrefix: true,
+	}
+	state := newServerState(cfg)
+	captureOutput(func() {
+		state.processCommand("save hold")
+	})
+	out, _ := captureOutput(func() {
+		state.processCommand("save query")
+	})
+	if !strings.HasPrefix(out, "\x00") {
+		t.Fatalf("expected save query header to start with NUL byte, got %q", out)
+	}
+	if !strings.Contains(out, "Data saved. Files are now ready to be copied.") {
+		t.Fatalf("expected save ready message in output, got %q", out)
+	}
+}
